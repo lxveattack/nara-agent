@@ -76,7 +76,8 @@ def fetch_all(name, bgn, end):
         time.sleep(0.3)
 
 
-def main():
+def load():
+    """4주치 용역 공고, 면허제한, 참가가능지역을 읽는다 (저장본이 있으면 저장본 사용)."""
     notices, licenses, regions = {}, defaultdict(list), defaultdict(list)
     for bgn, end in windows():
         for it in fetch_all("bid_list_servc", bgn, end):
@@ -90,6 +91,19 @@ def main():
             regions[(it["bidNtceNo"], it["bidNtceOrd"])].append(it)
 
     notices = {k: v for k, v in notices.items() if "취소" not in v["ntceKindNm"]}
+    return notices, licenses, regions
+
+
+def classify(name):
+    """공고명으로 업종(A/B/C)을 정한다. 하나로 정해지지 않으면 None."""
+    if EXCLUDE.search(name):
+        return None
+    cats = [c for c, (_, pat) in CATEGORIES.items() if pat.search(name)]
+    return cats[0] if len(cats) == 1 else None
+
+
+def main():
+    notices, licenses, regions = load()
     print(f"\n용역 공고 {len(notices)}건 (취소공고 제외, 최신 차수)")
 
     rows_by_cat = defaultdict(list)

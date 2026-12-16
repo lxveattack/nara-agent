@@ -13,3 +13,9 @@
 - `api.py`: `NARA_API_KEY`를 `urllib.parse.unquote`로 처리해 Encoding/Decoding 키 모두 작동하게 수정. `test_api.py`와 Encoding 형태 키로 `resultCode: 00` 확인
 - `.gitignore` 확인 후 git 시작, 첫 커밋
 - `docs/proposal.md`에 제안서 저장, 수락 기준 4개 요약 표 추가
+- 평가용 공고 후보 수집 (`scripts/collect_candidates.py`)
+  - `api.py`에 면허제한(`bid_license_limit`), 참가가능지역(`bid_region_limit`) 엔드포인트 추가. 목록 응답에는 제한 여부 플래그만 있고 내용은 이 두 오퍼레이션에 있음
+  - 2026-11-18~12-15 4주를 7일 단위 4구간으로 나눠 `call()`로 일괄 조회 (`inqryDiv=1`, 999건/페이지). 큰 페이지 타임아웃이 있어 재시도 추가
+  - 용역 공고 20,182건(취소공고 제외, 최신 차수). 공고명 키워드로 A(IT 유지관리·SW), B(홍보영상·디자인), C(시설관리·청소·경비) 분류. 오분류(방과후 프로그램, GIS 측량, 의료영상 판독, 청소년센터 급식 등)는 제외 패턴으로 걸러냄
+  - 자격·지역 정보가 전혀 없는 공고 제외, 재공고 중복 제거 후 업종별 20건 무작위 추출(seed 42) -> `data/eval/candidates.csv` 60건. 정답 판정은 하지 않음
+  - 후보 풀: A 2,143 / B 47 / C 1,821건. 전체 공고 중 면허제한 없음 28.9%, 참가가능지역 없음 52.7%, 마감일 없음 7.3%

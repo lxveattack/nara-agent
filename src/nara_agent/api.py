@@ -18,6 +18,8 @@ BASE = "https://apis.data.go.kr/1230000"
 # 경로 끝 버전 번호는 바뀔 수 있으니 공공데이터포털 상세 페이지의 "요청주소"와 맞춰 보세요.
 ENDPOINTS = {
     "bid_list_servc": f"{BASE}/ad/BidPublicInfoService02/getBidPblancListInfoServc02",  # 용역 공고 목록
+    "bid_license_limit": f"{BASE}/ad/BidPublicInfoService02/getBidPblancListInfoLicenseLimit02",  # 면허(업종) 제한
+    "bid_region_limit": f"{BASE}/ad/BidPublicInfoService02/getBidPblancListInfoPrtcptPsblRgn02",  # 참가가능지역
 }
 
 ROOT = Path(__file__).resolve().parents[2]

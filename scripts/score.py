@@ -26,7 +26,7 @@ def read_csv(path):
         return list(csv.DictReader(f))
 
 
-def score(pred_path, name=None, profile=None):
+def score(pred_path, name=None, profile=None, save=True):
     gold = {r["공고번호"]: r for r in read_csv(GOLD) if not profile or r["업종"].startswith(profile)}
     pred = {}
     for r in read_csv(pred_path):
@@ -67,9 +67,10 @@ def score(pred_path, name=None, profile=None):
         "혼동행렬": {f"{g}->{p}": k for (g, p), k in sorted(confusion.items())},
         "틀린_공고": [r for r in rows if not r["맞음"]],
     }
-    RESULTS.mkdir(exist_ok=True)
-    out = RESULTS / f"score_{result['name']}.json"
-    out.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    if save:
+        RESULTS.mkdir(exist_ok=True)
+        out = RESULTS / f"score_{result['name']}.json"
+        out.write_text(json.dumps(result, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return result
 
 

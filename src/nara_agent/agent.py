@@ -109,12 +109,12 @@ def check_quotes(final, tool_texts):
     return out
 
 
-def judge(bid_no, bid_ord, profile, use_cache=True):
-    """공고 하나 판정. 로그용 dict를 돌려준다."""
+def judge(bid_no, bid_ord, profile, use_cache=True, task=None):
+    """공고 하나 판정. 로그용 dict를 돌려준다. task를 주면 기본 요청 문장 대신 쓴다 (오류 테스트용)."""
     messages = [
         {"role": "system", "content": SYSTEM.format(profile=json.dumps(profile, ensure_ascii=False, indent=1),
                                                     max_calls=MAX_TOOL_CALLS)},
-        {"role": "user", "content": f"공고번호 {bid_no}, 공고차수 {bid_ord}인 공고에 이 회사가 참여할 수 있는지 판정해 줘."},
+        {"role": "user", "content": task or f"공고번호 {bid_no}, 공고차수 {bid_ord}인 공고에 이 회사가 참여할 수 있는지 판정해 줘."},
     ]
     steps, tool_texts, n_calls = [], [], 0
     final, stop_reason, retried = None, None, False

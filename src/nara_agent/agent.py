@@ -36,25 +36,31 @@ SYSTEM = """너는 소규모 기업이 나라장터 용역 입찰공고에 참�
 ## 최종 답
 도구 호출을 마치면 아래 JSON 하나만 출력한다. 다른 글은 쓰지 않는다.
 {{"판정": "추천|불가|사람확인",
- "사실": [{{"인용": "도구 결과에 있는 문자열을 한 글자도 바꾸지 않고 그대로", "의미": "이 인용이 판정에 어떤 의미인지"}}],
+ "사실": [{{"도구": "인용한 도구 이름", "인용": "도구 결과에 있는 값을 한 글자도 바꾸지 않고 그대로", "의미": "이 인용이 판정에 어떤 의미인지"}}],
  "추론": "사실에서 판정까지 추론한 부분 (프로필과 비교 등)",
  "요약": "판정 이유 한 문장"}}
-'사실'의 '인용'은 반드시 도구 결과에 실제로 있는 값(예: 면허명/코드, 지역명, 판단 기준)을 그대로 옮긴다.
-값이 비어 있다는 사실을 인용할 때는 "인용": ""로 두고 "필드": "<도구 결과의 필드 이름>"을 함께 쓴다.
-예: {{"인용": "", "필드": "rgnLmtBidLocplcJdgmBssNm", "의미": "지역 판단 기준이 비어 있음"}}"""
+인용 규칙:
+- '도구'에는 그 값을 돌려준 도구 이름(search_bids, get_license_limits, get_region_limits)을 쓴다.
+- '인용'은 도구 결과에만 있는 값이다. 회사 프로필 내용(보유 면허, 소재지 등)은 인용하지 말고 '추론'에 쓴다.
+- '인용'에는 값만 쓴다. 필드 이름, 콜론, 큰따옴표를 넣지 않는다. 좋은 예: "건물위생관리업/1162". 나쁜 예: "lcnsLmtNm": "건물위생관리업/1162"
+- 값이 비어 있거나 결과가 0건이라는 사실은 "인용": ""로 두고 '필드'에 그 필드 이름을 쓴다.
+  예: {{"도구": "search_bids", "인용": "", "필드": "rgnLmtBidLocplcJdgmBssNm", "의미": "지역 판단 기준이 비어 있음"}}
+  예: {{"도구": "get_region_limits", "인용": "", "필드": "items", "의미": "참가 가능 지역 결과 0건, 지역 제한 없음"}}"""
 
 
 def _parse_final(text):
+    """(최종 답 dict 또는 None, 오류 설명)"""
     m = re.search(r"\{.*\}", text or "", re.S)
     if not m:
-        return None
+        return None, "JSON 객체를 찾지 못함"
+    raw = m.group(0)
     try:
-        d = json.loads(m.group(0))
-    except json.JSONDecodeError:
-        return None
+        d = json.loads(raw)
+    except json.JSONDecodeError as e:
+        return None, f"JSON 문법 오류: {e.msg} (위치 {e.pos}, 주변 문자열: {raw[max(0, e.pos - 40):e.pos + 20]!r})"
     if d.get("판정") not in LABELS:
-        return None
-    return d
+        return None, f"'판정'은 {', '.join(LABELS)} 중 하나여야 함 (받은 값: {d.get('판정')!r})"
+    return d, ""
 
 
 def _norm(s):
@@ -76,25 +82,30 @@ def _field_values(obj, field):
 
 
 def check_quotes(final, tool_texts):
-    """인용문마다 결과를 매긴다.
+    """인용문마다 결과를 매긴다. tool_texts는 (도구 이름, 결과 문자열) 목록.
+    '도구'를 지정하면 그 도구의 결과에서만 찾는다 (지정한 도구를 부른 적이 없으면 불일치).
     - 일치: 인용문이 도구 결과 문자열 안에 있음 (JSON 이스케이프된 형태도 허용)
     - 빈 값: 인용이 ""이고, '필드'로 지정한 필드가 도구 결과에 있으며 그 값이 모두 비어 있음
     - 불일치: 그 밖의 경우 (빈 인용인데 필드가 없거나, 필드 값이 비어 있지 않은 경우 포함)
     """
-    haystack = _norm(" ".join(tool_texts))
-    parsed = [json.loads(t) for t in tool_texts]
     out = []
     for f in final.get("사실") or []:
         f = f if isinstance(f, dict) else {"인용": f}
         q = _norm(f.get("인용", ""))
         field = _norm(f.get("필드", ""))
-        if q:
+        tool = _norm(f.get("도구", ""))
+        texts = [t for name, t in tool_texts if not tool or name == tool]
+        haystack = _norm(" ".join(texts))
+        parsed = [json.loads(t) for t in texts]
+        if not texts:
+            result = "불일치"
+        elif q:
             escaped = _norm(json.dumps(q, ensure_ascii=False)[1:-1])
             result = "일치" if (q in haystack or escaped in haystack) else "불일치"
         else:
             values = [v for d in parsed for v in _field_values(d, field)] if field else []
             result = "빈 값" if values and all(v in ("", None, []) for v in values) else "불일치"
-        out.append({"인용": q, "필드": field, "결과": result})
+        out.append({"도구": tool, "인용": q, "필드": field, "결과": result})
     return out
 
 
@@ -119,7 +130,7 @@ def judge(bid_no, bid_ord, profile, use_cache=True):
         messages.append(assistant)
 
         if not calls:
-            final = _parse_final(msg.get("content"))
+            final, err = _parse_final(msg.get("content"))
             if final:
                 stop_reason = "final"
                 break
@@ -127,7 +138,8 @@ def judge(bid_no, bid_ord, profile, use_cache=True):
                 stop_reason = "final_parse_error"
                 break
             retried = True
-            messages.append({"role": "user", "content": "최종 답을 지정한 JSON 형식 하나로만 다시 출력해 줘."})
+            messages.append({"role": "user", "content": f"최종 답을 읽을 수 없음: {err}. "
+                             "지정한 JSON 형식 하나로만 다시 출력해 줘. '인용'에는 값만 쓰고 필드 이름이나 큰따옴표는 넣지 마."})
             continue
 
         if n_calls + len(calls) > MAX_TOOL_CALLS:
@@ -145,7 +157,7 @@ def judge(bid_no, bid_ord, profile, use_cache=True):
             else:
                 text, api_cached, error = json.dumps({"error": "인자가 JSON 객체가 아닙니다."}, ensure_ascii=False), False, True
             if not error:
-                tool_texts.append(text)
+                tool_texts.append((name, text))
             steps.append({"type": "tool", "n": n_calls, "name": name, "args": args, "api_cached": api_cached,
                           "error": error, "result": text})
             messages.append({"role": "tool", "tool_call_id": c["id"], "content": text})

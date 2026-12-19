@@ -39,7 +39,9 @@ SYSTEM = """너는 소규모 기업이 나라장터 용역 입찰공고에 참�
  "사실": [{{"인용": "도구 결과에 있는 문자열을 한 글자도 바꾸지 않고 그대로", "의미": "이 인용이 판정에 어떤 의미인지"}}],
  "추론": "사실에서 판정까지 추론한 부분 (프로필과 비교 등)",
  "요약": "판정 이유 한 문장"}}
-'사실'의 '인용'은 반드시 도구 결과에 실제로 있는 값(예: 면허명/코드, 지역명, 판단 기준)을 그대로 옮긴다."""
+'사실'의 '인용'은 반드시 도구 결과에 실제로 있는 값(예: 면허명/코드, 지역명, 판단 기준)을 그대로 옮긴다.
+값이 비어 있다는 사실을 인용할 때는 "인용": ""로 두고 "필드": "<도구 결과의 필드 이름>"을 함께 쓴다.
+예: {{"인용": "", "필드": "rgnLmtBidLocplcJdgmBssNm", "의미": "지역 판단 기준이 비어 있음"}}"""
 
 
 def _parse_final(text):
@@ -59,15 +61,40 @@ def _norm(s):
     return re.sub(r"\s+", " ", str(s)).strip()
 
 
+def _field_values(obj, field):
+    """JSON 안에서 이름이 field인 값을 모두 모은다."""
+    out = []
+    if isinstance(obj, dict):
+        for k, v in obj.items():
+            if k == field:
+                out.append(v)
+            out += _field_values(v, field)
+    elif isinstance(obj, list):
+        for v in obj:
+            out += _field_values(v, field)
+    return out
+
+
 def check_quotes(final, tool_texts):
-    """인용문마다 도구 결과 문자열 안에 있는지 검사. JSON 이스케이프된 형태도 허용."""
+    """인용문마다 결과를 매긴다.
+    - 일치: 인용문이 도구 결과 문자열 안에 있음 (JSON 이스케이프된 형태도 허용)
+    - 빈 값: 인용이 ""이고, '필드'로 지정한 필드가 도구 결과에 있으며 그 값이 모두 비어 있음
+    - 불일치: 그 밖의 경우 (빈 인용인데 필드가 없거나, 필드 값이 비어 있지 않은 경우 포함)
+    """
     haystack = _norm(" ".join(tool_texts))
+    parsed = [json.loads(t) for t in tool_texts]
     out = []
     for f in final.get("사실") or []:
-        q = _norm(f.get("인용", "")) if isinstance(f, dict) else _norm(f)
-        escaped = _norm(json.dumps(q, ensure_ascii=False)[1:-1])
-        ok = bool(q) and (q in haystack or escaped in haystack)
-        out.append({"인용": q, "원문에_있음": ok})
+        f = f if isinstance(f, dict) else {"인용": f}
+        q = _norm(f.get("인용", ""))
+        field = _norm(f.get("필드", ""))
+        if q:
+            escaped = _norm(json.dumps(q, ensure_ascii=False)[1:-1])
+            result = "일치" if (q in haystack or escaped in haystack) else "불일치"
+        else:
+            values = [v for d in parsed for v in _field_values(d, field)] if field else []
+            result = "빈 값" if values and all(v in ("", None, []) for v in values) else "불일치"
+        out.append({"인용": q, "필드": field, "결과": result})
     return out
 
 
@@ -141,7 +168,7 @@ def judge(bid_no, bid_ord, profile, use_cache=True):
         "상세조회후판정": {"get_license_limits", "get_region_limits"} <= called,
         "final": final,
         "quote_check": quotes,
-        "인용_불일치": sum(not q["원문에_있음"] for q in quotes),
+        "인용_불일치": sum(q["결과"] == "불일치" for q in quotes),
         "steps": steps,
     }
 
@@ -149,7 +176,9 @@ def judge(bid_no, bid_ord, profile, use_cache=True):
 def evidence_text(rec):
     f = rec["final"]
     parts = [f.get("요약", "")]
-    quotes = [f'"{q["인용"]}"' + ("" if q["원문에_있음"] else " [인용 불일치]") for q in rec["quote_check"]]
+    mark = {"일치": "", "빈 값": " [빈 값]", "불일치": " [인용 불일치]"}
+    quotes = [(f'{q["필드"]}=' if q["필드"] and not q["인용"] else "") + f'"{q["인용"]}"' + mark[q["결과"]]
+              for q in rec["quote_check"]]
     if quotes:
         parts.append("인용: " + "; ".join(quotes))
     if not rec["상세조회후판정"]:

@@ -7,7 +7,7 @@
 - 기준 2: 정답이 추천인 공고 중 추천한 비율. 목표 70% 이상
 - 전체 정확도: 판정이 정답과 같은 비율. 판정이 없는 공고는 틀린 것으로 센다
 
-실행: python scripts/score.py results/pred_xxx.csv [--name xxx]
+실행: python scripts/score.py results/pred_xxx.csv [--name xxx] [--profile A]
 """
 import argparse
 import csv
@@ -26,8 +26,8 @@ def read_csv(path):
         return list(csv.DictReader(f))
 
 
-def score(pred_path, name=None):
-    gold = {r["공고번호"]: r for r in read_csv(GOLD)}
+def score(pred_path, name=None, profile=None):
+    gold = {r["공고번호"]: r for r in read_csv(GOLD) if not profile or r["업종"].startswith(profile)}
     pred = {}
     for r in read_csv(pred_path):
         no = r["공고번호"].strip()
@@ -91,5 +91,6 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("pred")
     ap.add_argument("--name")
+    ap.add_argument("--profile", choices=["A", "B", "C"], help="이 업종 공고만 채점 (업종별 실행용)")
     args = ap.parse_args()
-    report(score(args.pred, args.name))
+    report(score(args.pred, args.name, args.profile))

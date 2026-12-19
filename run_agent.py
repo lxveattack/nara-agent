@@ -42,9 +42,15 @@ def run(profile_key, limit=None, bid=None, use_cache=True):
 
     started = datetime.now()
     records = []
+    stopped = None
     for no in nos:
         bid_no, bid_ord = no.rsplit("-", 1)
-        rec = agent.judge(bid_no, bid_ord, profile, use_cache=use_cache)
+        try:
+            rec = agent.judge(bid_no, bid_ord, profile, use_cache=use_cache)
+        except RuntimeError as e:   # OpenRouter 429 등이 재시도 후에도 계속되면 멈추고 끝난 건까지 저장
+            stopped = f"{no}에서 멈춤: {e}"
+            print(stopped)
+            break
         rec["공고번호"] = no
         records.append(rec)
         print(f"{no}: {rec['final']['판정']} (도구 {rec['tool_calls']}회 {' > '.join(rec['tool_order'])}, "
@@ -53,9 +59,10 @@ def run(profile_key, limit=None, bid=None, use_cache=True):
     LOGS.mkdir(exist_ok=True)
     log = LOGS / f"agent_{profile_key}_{started:%Y%m%d-%H%M%S}.json"
     log.write_text(json.dumps({"profile": profile_key, "model": llm.model_name(), "started": started.isoformat(),
-                               "finished": datetime.now().isoformat(), "records": records},
+                               "finished": datetime.now().isoformat(), "stopped": stopped,
+                               "done": len(records), "total": len(nos), "records": records},
                               ensure_ascii=False, indent=1), encoding="utf-8")
-    print(f"로그: {log.relative_to(ROOT)}")
+    print(f"완료 {len(records)}/{len(nos)}건. 로그: {log.relative_to(ROOT)}")
 
     RESULTS.mkdir(exist_ok=True)
     pred = RESULTS / f"pred_agent_{profile_key}.csv"

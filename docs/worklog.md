@@ -42,3 +42,7 @@
 - 기준선 `scripts/baselines.py` 작성·실행: 키워드 기준선(프로필 업종 단어가 공고명에 있으면 추천) 정확도 15/30, 구조화 규칙 기준선(labeling_rules.md를 면허·지역 필드에 적용) 26/30. 결과표 `results/baselines.md`
   - 규칙 적용 시 정한 해석: 프로필 보유 목록에 없는 면허 코드는 미보유, 허용업종 코드 보유도 충족, 공동수급 허용 + 그룹 일부 보유는 사람확인, 소재지는 포함되지만 판단 기준이 없으면 사람확인
   - 규칙 기준선이 틀린 4건은 모두 위 해석과 사람 판정이 다른 곳 (9999 2건, 공동수급 1건, 판단 기준 없음 1건). 정답은 고치지 않음
+- 에이전트 1차 구현: OpenRouter 도구 호출 루프(`src/nara_agent/agent.py`, `llm.py`), 도구 3개 `search_bids`·`get_license_limits`·`get_region_limits`(`tools.py`, 모두 `call()` 사용), 실행 `python run_agent.py --profile A`
+  - 공고 하나에 도구 호출 15회 초과 시 사람확인, 최종 답 인용문이 도구 결과에 있는지 코드로 검사, 도구 호출 순서·결과를 `logs/agent_<프로필>_<시각>.json`에 저장, 모델 응답은 `data/llm_cache/`에 캐시(깃 제외)
+  - 에이전트에게는 공고번호와 프로필만 전달 (gold 정답·근거 열 미사용)
+  - 1건 시험(C R26BK01870333): search_bids > get_license_limits > get_region_limits 3회 호출 후 판정. 빈 문자열 인용 1건이 불일치로 표시됨

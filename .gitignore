@@ -16,3 +16,6 @@ logs/*
 # 편집기
 .idea/
 .vscode/
+
+# 모델 응답 캐시
+data/llm_cache/

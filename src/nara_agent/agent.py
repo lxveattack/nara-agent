@@ -22,9 +22,11 @@ SYSTEM = """너는 소규모 기업이 나라장터 용역 입찰공고에 참�
 ## 판정 규칙
 - 추천: 면허 그룹 중 하나를 충족하고, 지역 제한이 없거나 회사 소재지가 포함됨
 - 불가: 어떤 면허 그룹도 충족하지 못하거나, 지역 제한에 회사 소재지가 없음
-- 사람확인: 지역 판단 기준이 없어 원문 확인이 필요한 경우, 공동수급으로 채울 수 있는 그룹, API 정보만으로 결정할 수 없는 경우
+- 사람확인: 공고 검색 결과가 0건인 경우(면허·지역 조회 결과가 있어도 사람확인), 공동수급으로 채울 수 있는 그룹, API 정보만으로 결정할 수 없는 경우
 - 면허: 같은 lmtGrpNo 안은 모두 갖춰야 하고(그리고), 서로 다른 lmtGrpNo 중 하나만 충족하면 된다(또는). 면허 제한 결과가 0건이면 면허 제한 없음.
 - 지역: 참가 가능 지역 결과가 0건이면 지역 제한 없음. 시·도 단위 제한이면 회사 소재 시·도가, 시·군 단위 제한이면 회사 소재 시·군이 포함되어야 한다.
+- 지역 판단 기준(rgnLmtBidLocplcJdgmBssNm): 회사는 지사가 없어 본사 소재지가 유일한 소재지다. 그래서 본사 기준이든 참여지사 기준이든 결과가 같다.
+  지역 제한 목록에 회사 소재지가 있으면 판단 기준이 비어 있어도 지역 조건을 충족한다. 목록에 없으면 판단 기준이 비어 있어도 불가다.
 - 애매하면 억지로 판정하지 말고 사람확인으로 넘긴다. 이것이 가장 중요하다.
 
 ## 진행 방법
@@ -171,6 +173,14 @@ def judge(bid_no, bid_ord, profile, use_cache=True, task=None):
                   "final_parse_error": "최종 답 형식 오류"}[stop_reason]
         final = {"판정": "사람확인", "사실": [], "추론": "", "요약": reason}
 
+    # 공고 검색이 성공했는데 결과가 모두 0건이면 공고를 확인하지 못한 것이므로 사람확인으로 보정
+    adjusted = ""
+    searches = [json.loads(t) for name, t in tool_texts if name == "search_bids"]
+    if (stop_reason == "final" and searches and final["판정"] != "사람확인"
+            and all(not d.get("items") for d in searches)):
+        adjusted = f"공고 검색 결과 0건이라 {final['판정']} → 사람확인으로 보정"
+        final = dict(final, 판정="사람확인")
+
     quotes = check_quotes(final, tool_texts)
     return {
         "bid_no": bid_no, "bid_ord": bid_ord,
@@ -179,6 +189,7 @@ def judge(bid_no, bid_ord, profile, use_cache=True, task=None):
         "tool_order": [s["name"] for s in steps if s["type"] == "tool"],
         "상세조회후판정": {"get_license_limits", "get_region_limits"} <= called,
         "final": final,
+        "규칙_보정": adjusted,
         "quote_check": quotes,
         "인용_불일치": sum(q["결과"] == "불일치" for q in quotes),
         "steps": steps,
@@ -195,4 +206,6 @@ def evidence_text(rec):
         parts.append("인용: " + "; ".join(quotes))
     if not rec["상세조회후판정"]:
         parts.append("[상세 조회 없이 판정]")
+    if rec.get("규칙_보정"):
+        parts.append(f"[{rec['규칙_보정']}]")
     return " | ".join(p for p in parts if p)

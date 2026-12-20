@@ -77,3 +77,4 @@
   - 이 수정은 같은 평가 세트(gold 30건)와 오류 테스트 결과를 본 뒤에 한 것이라 v3 점수는 낙관적일 수 있음
   - 시스템 프롬프트가 바뀌어 모델 응답 캐시를 쓸 수 없음. v3 평가는 30건과 오류 테스트 5건을 모두 새로 호출해야 함
 - 수용 기준 번호를 `docs/changes.md`의 5개 기준(1 불가인데 추천, 2 추천 재현율, 3 상세 조회·근거 원문 일치, 4 오류 테스트, 5 키워드 기준선 대비)으로 통일. changes.md에 번호 표 추가, `scripts/summary.py`·`scripts/run_error_tests.py`·`results/summary.md`(재생성)·`results/v2/summary.md`의 옛 번호 수정
+- v3 empty_search 오류 테스트 통과(v2 실패). 코드 보정 없이 모델이 직접 사람확인으로 판정 (결과 `results/v3/error_empty_search.json`, 로그 `logs/error_tests_20261220-192709.json`, 모델 호출 3회)

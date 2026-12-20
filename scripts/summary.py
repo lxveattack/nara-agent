@@ -21,7 +21,7 @@ BASELINES = {"키워드 기준선": RESULTS / "pred_keyword.csv", "구조화 규
 AGENT_RUNS = {
     "A": (RESULTS / "pred_agent_A_v1.csv", "v1 (1차)"),
     "B": (RESULTS / "pred_agent_B.csv", "v2"),
-    "C": (None, "진행 중"),
+    "C": (RESULTS / "pred_agent_C.csv", "v2"),
 }
 
 
@@ -74,7 +74,8 @@ def main():
             tmp, n = merged_agent_pred()
             done = [k for k, (p, _) in AGENT_RUNS.items() if p and p.exists()]
             if len(done) == 3:
-                lines.append("| 에이전트 | {} | {} | {} | |".format(*cell(score(tmp, save=False))))
+                notes = ", ".join(f"{k} {nt}" for k, (_, nt) in AGENT_RUNS.items())
+                lines.append("| 에이전트 | {} | {} | {} | {} |".format(*cell(score(tmp, save=False)), notes))
             else:
                 r = score(tmp, save=False)
                 answered = [x for x in r["틀린_공고"] if x["판정"] != "(없음)"]

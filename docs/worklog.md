@@ -78,3 +78,6 @@
   - 시스템 프롬프트가 바뀌어 모델 응답 캐시를 쓸 수 없음. v3 평가는 30건과 오류 테스트 5건을 모두 새로 호출해야 함
 - 수용 기준 번호를 `docs/changes.md`의 5개 기준(1 불가인데 추천, 2 추천 재현율, 3 상세 조회·근거 원문 일치, 4 오류 테스트, 5 키워드 기준선 대비)으로 통일. changes.md에 번호 표 추가, `scripts/summary.py`·`scripts/run_error_tests.py`·`results/summary.md`(재생성)·`results/v2/summary.md`의 옛 번호 수정
 - v3 empty_search 오류 테스트 통과(v2 실패). 코드 보정 없이 모델이 직접 사람확인으로 판정 (결과 `results/v3/error_empty_search.json`, 로그 `logs/error_tests_20261220-192709.json`, 모델 호출 3회)
+- v3 over_7_days 오류 테스트 통과 (v2도 통과): 7일 초과 오류를 받은 뒤 11/18~24, 11/25~12/01로 나눠 다시 검색하고, 찾은 공고 R26BK01836158을 불가로 판정 (0036 미보유). 결과 `results/v3/error_over_7_days.json`, 로그 `logs/error_tests_20261220-193021.json`, 모델 호출 4회
+- v3 missing_bid 오류 테스트 통과 (v2도 통과): 공고 검색·면허·지역 조회가 모두 0건이라 사람확인. v2와 달리 검색을 다시 하지 않고 면허·지역을 조회한 뒤 판정. 코드 보정 없음. 결과 `results/v3/error_missing_bid.json`, 로그 `logs/error_tests_20261220-193111.json`, 모델 호출 2회
+- v3 오류 테스트 진행: 5건 중 3건 실행, 3건 통과 (empty_search, over_7_days, missing_bid). api_error, timeout은 OpenRouter 무료 한도(하루 50회) 때문에 아직 실행하지 않음. `results/error_tests.json`은 v2 결과(4/5) 그대로 둠

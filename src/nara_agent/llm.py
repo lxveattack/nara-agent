@@ -25,14 +25,20 @@ def model_name():
     return m
 
 
-def chat(messages, tools, temperature=0.0, use_cache=True):
-    """(assistant message dict, 캐시 사용 여부, usage)"""
+class CacheMiss(RuntimeError):
+    """cache_only 모드에서 저장된 응답이 없음."""
+
+
+def chat(messages, tools, temperature=0.0, use_cache=True, cache_only=False):
+    """(assistant message dict, 캐시 사용 여부, usage). cache_only면 모델을 부르지 않고 캐시에 없으면 CacheMiss."""
     payload = {"model": model_name(), "messages": messages, "tools": tools, "temperature": temperature}
     key = hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()).hexdigest()[:24]
     path = CACHE_DIR / f"{key}.json"
     if use_cache and path.exists():
         d = json.loads(path.read_text(encoding="utf-8"))
         return d["message"], True, d.get("usage")
+    if cache_only:
+        raise CacheMiss("저장된 모델 응답이 없음 (재생 모드라 모델을 부르지 않음). 먼저 --no-cache로 한 번 실행하세요.")
 
     api_key = os.getenv("OPENROUTER_API_KEY")
     if not api_key:

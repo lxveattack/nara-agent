@@ -111,7 +111,7 @@ def check_quotes(final, tool_texts):
     return out
 
 
-def judge(bid_no, bid_ord, profile, use_cache=True, task=None):
+def judge(bid_no, bid_ord, profile, use_cache=True, task=None, cache_only=False):
     """공고 하나 판정. 로그용 dict를 돌려준다. task를 주면 기본 요청 문장 대신 쓴다 (오류 테스트용)."""
     messages = [
         {"role": "system", "content": SYSTEM.format(profile=json.dumps(profile, ensure_ascii=False, indent=1),
@@ -122,7 +122,7 @@ def judge(bid_no, bid_ord, profile, use_cache=True, task=None):
     final, stop_reason, retried = None, None, False
 
     for turn in range(MAX_TURNS):
-        msg, cached, usage = llm.chat(messages, tools.SCHEMAS, use_cache=use_cache)
+        msg, cached, usage = llm.chat(messages, tools.SCHEMAS, use_cache=use_cache, cache_only=cache_only)
         calls = msg.get("tool_calls") or []
         steps.append({"type": "llm", "turn": turn, "cached": cached, "usage": usage,
                       "content": msg.get("content"), "tool_calls": [c["function"]["name"] for c in calls]})

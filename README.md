@@ -27,6 +27,7 @@ python scripts/test_api.py         # resultCode 00이면 나라장터 키 정상
 | 평가용 30건 선택 | `python scripts/make_gold.py` | `data/eval/gold.csv` |
 | 기준선 2개 | `python scripts/baselines.py` | `results/pred_keyword.csv`, `results/pred_rules.csv` |
 | 에이전트 실행 | `python run_agent.py --profile A` (A/B/C/all) | `results/pred_agent_<프로필>.csv`, `logs/agent_*.json` |
+| 시연 (공고 1건, 과정 자세히 출력) | `python run_agent.py --profile B --bid R26BK01866891 --no-cache` (모델 새로 호출), `--replay`로 바꾸면 모델 호출 없이 캐시로 재생 | 터미널 출력, `logs/agent_*.json` |
 | 채점 | `python scripts/score.py <판정.csv> [--profile A]` | `results/score_<이름>.json` |
 | 오류 테스트 5건 | `python scripts/run_error_tests.py` | `results/error_tests.json` |
 | 면허 갭 분석 | `python scripts/gap_analysis.py` | `results/gap_analysis.md` |

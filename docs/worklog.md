@@ -92,3 +92,4 @@
 - 결과표 갱신: 업종별 에이전트 버전 표시(A v1, B v2, C v3), C는 v2 결과도 비교용으로 함께 표시. 전체 에이전트 27/30(90%), 기준1 0건, 기준2 13/13
 - 기준 3 직접 확인 (`docs/criterion3_check.md`): 최종 결과(A v1, B v2, C v3) 30건 중 무작위 10건(seed 20261221, `scripts/sample_evidence.py`, `results/criterion3_sample.md`). 완전 일치 7, 부분 일치 2, 불일치 1, 상세 조회 뒤 판정 29/30 → 기준 3 미달. 문제 3건은 모두 A v1, v2·v3 표본 6건은 모두 완전 일치. README 반영
 - 시연용 실행 옵션: `run_agent.py --bid`(평가 세트 밖 공고도 가능)로 1건 실행 시 도구 호출 순서·결과 요약·판정·근거(인용 검사 결과)를 터미널에 출력. `--replay`는 모델을 부르지 않고 캐시된 응답으로만 재생(캐시 없으면 멈춤, `llm.chat(cache_only=True)`). `--bid`/`--limit` 실행은 `results/pred_agent_<프로필>.csv`를 덮어쓰지 않음. C R26BK01870333 재생으로 출력 확인 (모델 호출 없음)
+- 시연용 웹 화면 `app.py` (Streamlit): 프로필·공고 선택 후 도구 호출 순서, 결과 요약, 판정, 근거 인용 검사(✓/✗) 표시. 기본 replay(캐시만), 체크박스로 실시간 실행. 실행마다 `logs/app_<프로필>_<시각>.json` 기록. `run_agent.targets`·`tool_summary`, `agent.judge`를 그대로 사용, 기존 코드 수정 없음. AppTest로 C R26BK01870333 replay 화면 확인, 캐시 없는 B 공고는 모델을 부르지 않고 안내 메시지. requirements.txt에 streamlit 추가

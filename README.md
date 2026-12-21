@@ -68,6 +68,7 @@ python run_agent.py --profile B --bid R26BK01866891 --replay
 | 평가용 30건 선택 | `python scripts/make_gold.py` | `data/eval/gold.csv` |
 | 기준선 두 가지 실행 | `python scripts/baselines.py` | `results/pred_keyword.csv`, `results/pred_rules.csv` |
 | 에이전트 실행 | `python run_agent.py --profile A` | `results/pred_agent_<프로필>.csv`, `logs/agent_*.json` |
+| 시연 웹 화면 | `streamlit run app.py` (기본 replay, 체크박스로 실시간 실행) | 브라우저 http://localhost:8501, `logs/app_*.json` |
 | 채점 | `python scripts/score.py <판정.csv> [--profile A]` | `results/score_<이름>.json` |
 | 오류 상황 5건 테스트 | `python scripts/run_error_tests.py` | `results/error_tests.json` |
 | 면허 갭 분석 | `python scripts/gap_analysis.py` | `results/gap_analysis.md` |

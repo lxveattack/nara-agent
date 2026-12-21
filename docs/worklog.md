@@ -90,3 +90,4 @@
 - v3 C 10건 실행 (로그 `logs/agent_C_20261221-115801.json`, 결과 `results/v3/pred_agent_C.csv`, 점수 `results/v3/score_agent_C.json`): 정확도 10/10, 기준1 0건, 기준2 4/4, 인용 불일치 0, 코드 보정 0건
   - v2에서 틀린 3건(R26BK01870333 추천, R26BK01848341 불가, R26BK01905972 불가)을 모두 맞힘. 같은 평가 세트를 본 뒤 고친 규칙이라 낙관적인 값일 수 있음
 - 결과표 갱신: 업종별 에이전트 버전 표시(A v1, B v2, C v3), C는 v2 결과도 비교용으로 함께 표시. 전체 에이전트 27/30(90%), 기준1 0건, 기준2 13/13
+- 기준 3 직접 확인 (`docs/criterion3_check.md`): 최종 결과(A v1, B v2, C v3) 30건 중 무작위 10건(seed 20261221, `scripts/sample_evidence.py`, `results/criterion3_sample.md`). 완전 일치 7, 부분 일치 2, 불일치 1, 상세 조회 뒤 판정 29/30 → 기준 3 미달. 문제 3건은 모두 A v1, v2·v3 표본 6건은 모두 완전 일치. README 반영

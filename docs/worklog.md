@@ -81,3 +81,12 @@
 - v3 over_7_days 오류 테스트 통과 (v2도 통과): 7일 초과 오류를 받은 뒤 11/18~24, 11/25~12/01로 나눠 다시 검색하고, 찾은 공고 R26BK01836158을 불가로 판정 (0036 미보유). 결과 `results/v3/error_over_7_days.json`, 로그 `logs/error_tests_20261220-193021.json`, 모델 호출 4회
 - v3 missing_bid 오류 테스트 통과 (v2도 통과): 공고 검색·면허·지역 조회가 모두 0건이라 사람확인. v2와 달리 검색을 다시 하지 않고 면허·지역을 조회한 뒤 판정. 코드 보정 없음. 결과 `results/v3/error_missing_bid.json`, 로그 `logs/error_tests_20261220-193111.json`, 모델 호출 2회
 - v3 오류 테스트 진행: 5건 중 3건 실행, 3건 통과 (empty_search, over_7_days, missing_bid). api_error, timeout은 OpenRouter 무료 한도(하루 50회) 때문에 아직 실행하지 않음. `results/error_tests.json`은 v2 결과(4/5) 그대로 둠
+
+## 2026-12-21
+
+- v3 api_error, timeout 오류 테스트 통과 (v2도 통과). 둘 다 같은 도구를 2번 더 부른 뒤 사람확인. 코드 보정 없음. 결과 `results/v3/error_api_error.json`, `results/v3/error_timeout.json`, 로그 `logs/error_tests_20261221-115708.json`
+  - 두 건 모두 인용 불일치 1건: 오류를 돌려준 도구(api_error는 get_license_limits, timeout은 get_region_limits)의 결과를 빈 값("")으로 인용함. 인용 검사는 오류 결과를 검사 대상에서 빼므로 불일치로 표시됨. 판정에는 영향 없음
+- v3 오류 테스트 5건 모두 실행, 5/5 통과 (v2 4/5). `results/error_tests.json`은 v2 결과 그대로 둠
+- v3 C 10건 실행 (로그 `logs/agent_C_20261221-115801.json`, 결과 `results/v3/pred_agent_C.csv`, 점수 `results/v3/score_agent_C.json`): 정확도 10/10, 기준1 0건, 기준2 4/4, 인용 불일치 0, 코드 보정 0건
+  - v2에서 틀린 3건(R26BK01870333 추천, R26BK01848341 불가, R26BK01905972 불가)을 모두 맞힘. 같은 평가 세트를 본 뒤 고친 규칙이라 낙관적인 값일 수 있음
+- 결과표 갱신: 업종별 에이전트 버전 표시(A v1, B v2, C v3), C는 v2 결과도 비교용으로 함께 표시. 전체 에이전트 27/30(90%), 기준1 0건, 기준2 13/13

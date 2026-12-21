@@ -21,7 +21,11 @@ BASELINES = {"키워드 기준선": RESULTS / "pred_keyword.csv", "구조화 규
 AGENT_RUNS = {
     "A": (RESULTS / "pred_agent_A_v1.csv", "v1 (1차)"),
     "B": (RESULTS / "pred_agent_B.csv", "v2"),
-    "C": (RESULTS / "pred_agent_C.csv", "v2"),
+    "C": (RESULTS / "v3" / "pred_agent_C.csv", "v3"),
+}
+# 비교용으로 함께 싣는 이전 버전 결과 (전체 합계에는 넣지 않음)
+AGENT_PREVIOUS = {
+    "C": [(RESULTS / "v2" / "pred_agent_C.csv", "v2 (이전)")],
 }
 
 
@@ -55,7 +59,10 @@ def main():
     lines = ["# 결과 요약", "", "`scripts/summary.py`가 생성. 정답은 `data/eval/gold.csv` 30건(업종별 10건).", "",
              "- 기준1: 정답이 불가인데 추천한 수 (전체 목표 2건 이하)",
              "- 기준2: 정답이 추천인 공고 중 추천한 비율 (목표 70% 이상)",
-             "- 정확도: 판정이 정답과 같은 비율. 기준5는 에이전트 정확도가 키워드 기준선보다 10%p 이상 높은지", ""]
+             "- 정확도: 판정이 정답과 같은 비율. 기준5는 에이전트 정확도가 키워드 기준선보다 10%p 이상 높은지",
+             "- 에이전트 버전: " + ", ".join(f"{k} {nt}" for k, (_, nt) in AGENT_RUNS.items())
+             + ". 업종마다 버전이 다르고, 전체 줄은 이 버전들을 합친 결과",
+             "- v3는 같은 평가 세트(v2까지의 결과)를 본 뒤 규칙을 고친 버전이라 점수가 낙관적일 수 있음 (`docs/changes.md` 4절)", ""]
 
     for key in ["A", "B", "C", "전체"]:
         profile = None if key == "전체" else key
@@ -70,6 +77,10 @@ def main():
                     *cell(score(path, profile=profile, save=False)), note, mis, nodetail))
             else:
                 lines.append(f"| 에이전트 | - | - | - | {note} |")
+            for prev, pnote in AGENT_PREVIOUS.get(key, []):
+                mis, nodetail = quote_stats(prev)
+                lines.append("| 에이전트 | {} | {} | {} | {}, 인용 불일치 {}건, 상세 조회 없는 판정 {}건 |".format(
+                    *cell(score(prev, profile=profile, save=False)), pnote, mis, nodetail))
         else:
             tmp, n = merged_agent_pred()
             done = [k for k, (p, _) in AGENT_RUNS.items() if p and p.exists()]
